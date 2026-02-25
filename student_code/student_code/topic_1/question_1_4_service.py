@@ -32,17 +32,27 @@ class TutorialTopic_1_4_Service(Node):
         # TODO: Q1.4.b
         self.gate_side_information_service = self.create_service(
             ### STUDENT CODE HERE
-
-            ### END STUDENT CODE
+            GetBuoyLocation,
+            "/tutorial/get_buoy_location",
+            self.handle_get_buoy_location
         )
+            ### END STUDENT CODE
     
     def handle_get_buoy_location(self,
                                  request: GetBuoyLocation.Request,
                                  response: GetBuoyLocation.Response) -> None:
         desired_buoy = request.buoy_name
+
         # TODO: Q1.4.c
         ### STUDENT CODE HERE
+        buoy_data = self.tutorial_map[self.tutorial_map['type'] == desired_buoy]
 
+        if not buoy_data.empty:
+            response.x_pos = float(buoy_data.iloc[0]['x_loc'])
+            response.y_pos = float(buoy_data.iloc[0]['y_loc'])
+            response.found = True
+        else:
+            response.found = False
         ### END STUDENT CODE
         return response
 

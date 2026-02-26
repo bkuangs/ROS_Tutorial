@@ -106,16 +106,35 @@ class TutorialTopic_4_3(Node):
 
         # TODO: 4.3.a Odom Frame IMU
         ### STUDENT CODE HERE
+        q_imu = [msg_base_link.orientation.x, msg_base_link.orientation.y, 
+                 msg_base_link.orientation.z, msg_base_link.orientation.w]
+        rot_matrix = tf_transformations.quaternion_matrix(q_imu)[:3, :3]
 
+        lin_acc_odom = self.rotate_vector(rot_matrix, msg_base_link.linear_acceleration)
         ### END STUDENT CODE
 
+        current_time = self.get_clock().now()
+        dt = (current_time - self.prev_time).nanoseconds / 1e9
+        self.prev_time = current_time
+
+        self.velocity[0] += lin_acc_odom[0] * dt
+        self.velocity[1] += lin_acc_odom[1] * dt
+        self.position[0] += self.velocity[0] * dt
+        self.position[1] += self.velocity[1] * dt
 
         odom_msg = Odometry()
-        odom_msg.header.stamp = msg.header.stamp
-        # TODO: 4.3.b IMU Dead Reckoning
-        ### STUDENT CODE HERE
+        odom_msg.header.stamp = current_time.to_msg()
+        odom_msg.header.frame_id = 'odom'
+        odom_msg.child_frame_id = 'base_link'
 
-        ### END STUDENT CODE
+        odom_msg.pose.pose.position.x = self.position[0]
+        odom_msg.pose.pose.position.y = self.position[1]
+        odom_msg.pose.pose.orientation = msg_base_link.orientation
+
+        odom_msg.twist.twist.linear.x = self.velocity[0]
+        odom_msg.twist.twist.linear.y = self.velocity[1]
+
+        self.odom_pub.publish(odom_msg)
 
 def main(args=None):
     rclpy.init(args=args)
